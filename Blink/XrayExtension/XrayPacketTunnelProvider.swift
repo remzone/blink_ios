@@ -110,7 +110,7 @@ final class XrayPacketTunnelProvider: NEPacketTunnelProvider, MobilePacketWriter
             diagnostics?.record("extension.heartbeat", fields: fields)
         }
         let state = engine.status()
-        if state == "ready" || state == "running" {
+        if state == "ready" || state == "running" || (networkProfile?.kind == "cascade" && state == "connecting") {
             do {
                 let settings = try settings()
                 diagnostics?.record("extension.routes_begin", fields: DiagnosticStore.memory(), critical: true)
@@ -171,12 +171,13 @@ final class XrayPacketTunnelProvider: NEPacketTunnelProvider, MobilePacketWriter
         }
         if state == "connecting" {
             if unreadySince == nil { unreadySince = Date() }
-            if let since = unreadySince, Date().timeIntervalSince(since) > 45 {
+            let timeout: TimeInterval = networkProfile?.kind == "cascade" ? 140 : 45
+            if let since = unreadySince, Date().timeIntervalSince(since) > timeout {
                 diagnostics?.record("extension.failure", fields: ["stage": 5], critical: true)
                 diagnostics?.marker(false); memoryPressure?.cancel(); memoryPressure = nil
                 generation = UUID(); engine.stop(); self.engine = nil
                 stateLock.lock(); running = false; stateLock.unlock(); protector.stop()
-                cancelTunnelWithError(safeError("Транспорт не восстановился за 45 секунд.")); return
+                cancelTunnelWithError(safeError("Транспорт не восстановился.")); return
             }
         } else { unreadySince = nil }
         let scheduled = Date()
@@ -213,7 +214,12 @@ final class XrayPacketTunnelProvider: NEPacketTunnelProvider, MobilePacketWriter
         return accepted
     }
     override func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)?) {
-        ioQueue.async { completionHandler?(try? JSONSerialization.data(withJSONObject: ["engine": self.engine?.status() ?? "stopped"])) }
+        ioQueue.async {
+            completionHandler?(try? JSONSerialization.data(withJSONObject: [
+                "engine": self.engine?.status() ?? "stopped",
+                "transport": self.engine?.activeTransport() ?? ""
+            ]))
+        }
     }
     private func settings() throws -> NEPacketTunnelNetworkSettings {
         let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")

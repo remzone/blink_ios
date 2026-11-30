@@ -14,6 +14,18 @@ enum ProfileImportInput: Equatable {
         guard depth < 4 else { throw ProfileImportInputError.invalidLink }
         var text = source.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.first == "\u{feff}" { text.removeFirst() }
+        let pasted = #"^\[[0-9.:/ -]+\] [^\r\n]+?: (?=https?\\?://)"#
+        if !text.contains("\n"), let prefix = text.range(of: pasted, options: .regularExpression) {
+            text.removeSubrange(prefix)
+        }
+        for scheme in ["http", "https"] where !text.contains("\n") {
+            if text.hasPrefix(scheme + "\\://") {
+                text = scheme + "://" + String(text.dropFirst(scheme.count + 4))
+            }
+            if text.hasPrefix(scheme + "://") {
+                while text.last == "\\" { text.removeLast() }
+            }
+        }
         guard !text.isEmpty else { throw ProfileImportInputError.empty }
         // Only unwrap a complete Markdown/autolink, never scan arbitrary config text for URLs.
         if !text.contains("\n") {

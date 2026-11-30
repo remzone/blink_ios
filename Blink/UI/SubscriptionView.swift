@@ -1,4 +1,6 @@
+import BlinkCore
 import SwiftUI
+import UIKit
 
 /// Scoped Vokop feed; ordinary VPN imports live in UniversalProfilesView.
 struct SubscriptionView: View {
@@ -40,6 +42,7 @@ struct SubscriptionView: View {
                     if let count = document.vpn_profiles?.count, count > 0 { Label("Обычный VPN: \(count) · доступен в разделе VPN", systemImage: "shield.lefthalf.filled").font(.subheadline) }
                     if UserDefaults.standard.integer(forKey: "blink.managedVPNRejected") > 0 { Text("Часть обычных VPN-профилей пока не поддерживается этим клиентом.").font(.caption).foregroundStyle(.orange) }
                     subscriptionSummary(document)
+                    telegramProxies(document)
                     BlinkSectionHeading(title: "Серверы через TURN", detail: "\(document.profiles.count)")
                     LazyVGrid(columns: columns, spacing: 16) {
                         ForEach(document.profiles) { profile in vkProfileCard(profile, document: document) }
@@ -79,6 +82,36 @@ struct SubscriptionView: View {
         }
         .onDisappear {
             requestID = UUID(); task?.cancel(); task = nil; loading = false
+        }
+    }
+
+    @ViewBuilder private func telegramProxies(_ document: VokopSubscription) -> some View {
+        let links: [URL] = (document.telegram_proxies ?? []).prefix(128).compactMap { raw in
+            var error: NSError?
+            let link = MobileNormalizeTelegramProxy(raw, &error)
+            return error == nil ? URL(string: link) : nil
+        }
+        if document.expires_at > Int64(Date().timeIntervalSince1970), !links.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Telegram-прокси").font(.headline)
+                ForEach(Array(Set(links)).sorted { $0.absoluteString < $1.absoluteString }, id: \.self) { url in
+                    let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+                    let host = query?.first { $0.name == "server" }?.value ?? "Telegram"
+                    let port = query?.first { $0.name == "port" }?.value ?? ""
+                    HStack {
+                        Link(destination: url) {
+                            Label("\(host) · \(port)", systemImage: "paperplane")
+                        }
+                        Spacer()
+                        Button {
+                            guard document.expires_at > Int64(Date().timeIntervalSince1970) else { return }
+                            UIPasteboard.general.setItems([["public.utf8-plain-text": url.absoluteString]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+                        } label: {
+                            Image(systemName: "doc.on.doc").accessibilityLabel("Скопировать ссылку прокси")
+                        }
+                    }
+                }
+            }.blinkCard()
         }
     }
 

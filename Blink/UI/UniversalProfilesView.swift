@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 import PhotosUI
 
@@ -188,7 +189,27 @@ struct UniversalProfilesView: View {
             Button { details = profile } label: {
                 Label("Что это за конфигурация?", systemImage: "info.circle").font(.caption).foregroundStyle(.secondary).frame(minHeight: 44)
             }.buttonStyle(.plain)
-            Button { Task { UserDefaults.standard.set(profile.id.uuidString, forKey: "blink.lastVPNProfile"); await xray.connectUniversal(source: profile.source, name: profile.name, secrets: container.secretStore, diagnosticURL: profile.subscriptionURL) } } label: { Label("Подключить", systemImage: "power") }
+            if profile.kind == "telegram" {
+                Button {
+                    UIPasteboard.general.setItems([["public.utf8-plain-text": profile.source]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+                } label: {
+                    Label("Скопировать ссылку", systemImage: "doc.on.doc")
+                }
+            }
+            Button {
+                if profile.kind == "telegram" {
+                    if let url = URL(string: profile.source), url.scheme == "tg", url.host == "proxy" {
+                        UIApplication.shared.open(url)
+                    }
+                } else {
+                    Task {
+                        UserDefaults.standard.set(profile.id.uuidString, forKey: "blink.lastVPNProfile")
+                        await xray.connectUniversal(source: profile.source, name: profile.name, secrets: container.secretStore, diagnosticURL: profile.subscriptionURL)
+                    }
+                }
+            } label: {
+                Label(profile.kind == "telegram" ? "Открыть в Telegram" : "Подключить", systemImage: profile.kind == "telegram" ? "paperplane" : "power")
+            }
                 .buttonStyle(BlinkActionStyle(prominent: true)).disabled(xray.hasActiveConnection)
         }.frame(maxWidth: .infinity, alignment: .leading).blinkCard()
     }

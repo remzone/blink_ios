@@ -20,6 +20,8 @@ struct VPNProtocolInfo {
         case "wireguard": return .init(title: "WireGuard", family: "VPN-туннель", summary: "Подключение к WireGuard-серверу. Адреса, DNS и маршруты заданы в конфигурации.", symbol: "network")
         case "amneziawg": return .init(title: "AmneziaWG", family: "VPN-туннель", summary: "Вариант WireGuard с дополнительными параметрами маскировки. Сервер должен поддерживать AmneziaWG.", symbol: "shield.lefthalf.filled")
         case "xray-json": return .init(title: "Xray JSON", family: "Готовая конфигурация", summary: "Конфигурация Xray со своими протоколами, DNS и правилами маршрутизации. Blink сохраняет поддерживаемые настройки документа.", symbol: "curlybraces")
+        case "cascade": return .init(title: "Каскад Blink", family: "Готовая конфигурация", summary: "Проверяет настроенные каналы по очереди и переключается при потере связи.", symbol: "arrow.triangle.branch")
+        case "telegram": return .init(title: "Telegram MTProto", family: "Прокси", summary: "Откройте прокси в Telegram или скопируйте ссылку.", symbol: "paperplane")
         case "tuic": return .init(title: "TUIC", family: "Прокси через QUIC", summary: "Подключение TUIC v5 к серверу провайдера. Для этого транспорта в сети должен быть доступен UDP.", symbol: "bolt.horizontal.fill")
         case "hysteria1": return .init(title: "Hysteria", family: "Прокси через QUIC", summary: "Профиль Hysteria первой версии. Требует совместимого сервера и доступа к UDP.", symbol: "wind")
         default: break

@@ -21,7 +21,10 @@ struct HomeView: View {
     @AppStorage("blink.lastTURNProfile") private var turnID = ""
     private let credentialID = UUID(uuidString: "57f8b06a-c211-4b4f-8525-14cb2e7a882e")!
     private let vaultID = UUID(uuidString: "81487391-25f0-41c7-a31c-1454e4c18400")!
-    private var selectedVPN: UniversalProfile? { vpnProfiles.first { $0.id.uuidString == vpnID } ?? vpnProfiles.first }
+    private var selectedVPN: UniversalProfile? {
+        let connectable = vpnProfiles.filter { $0.kind != "telegram" }
+        return connectable.first { $0.id.uuidString == vpnID } ?? connectable.first
+    }
     private var selectedTURN: VokopSubscription.Profile? { turnDocument?.profiles.first { $0.id == turnID } ?? turnDocument?.profiles.first }
     private var selectedName: String { displayedRoute == .direct ? selectedVPN?.name ?? "Добавить VPN-профиль" : selectedTURN?.name ?? "Добавить подписку TURN" }
     private var displayedRoute: ConnectionRoute { xray.hasActiveConnection ? (xray.route ?? .direct) : navigation.route }
@@ -103,7 +106,7 @@ struct HomeView: View {
                     .font(.system(.title2, design: .rounded).weight(.bold)).multilineTextAlignment(.center)
                 Menu {
                     if displayedRoute == .direct {
-                        ForEach(vpnProfiles) { profile in
+                        ForEach(vpnProfiles.filter { $0.kind != "telegram" }) { profile in
                             Button { vpnID = profile.id.uuidString } label: {
                                 Label(profile.name, systemImage: selectedVPN?.id == profile.id ? "checkmark.circle.fill" : "circle")
                             }

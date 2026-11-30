@@ -9,6 +9,7 @@ struct VokopSubscription: Codable {
     let profiles: [Profile]
     var routing: RoutingPolicy? = nil
     var vpn_profiles: [String]? = nil
+    var telegram_proxies: [String]? = nil
     var bot_url: String? = nil
     var metadata: Metadata? = nil
     struct Metadata: Codable { let title: String?; let announcement: String? }

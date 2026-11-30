@@ -15,7 +15,7 @@ xray-framework: bootstrap
 	go install golang.org/x/mobile/cmd/gobind@$(XRAY_MOBILE_VERSION)
 	PATH="$$(go env GOPATH)/bin:$$PATH" "$$(go env GOPATH)/bin/gomobile" init
 	mkdir -p Native/dist
-	cd Native && PATH="$$(go env GOPATH)/bin:$$PATH" "$$(go env GOPATH)/bin/gomobile" bind -target ios,iossimulator -iosversion=16.0 -ldflags "-checklinkname=0 -s -w" -o dist/BlinkCore.xcframework ./mobile
+	cd Native && PATH="$$(go env GOPATH)/bin:$$PATH" "$$(go env GOPATH)/bin/gomobile" bind -target ios,iossimulator -iosversion=16.0 -tags=olcrtc_lean -ldflags "-checklinkname=0 -s -w" -o dist/BlinkCore.xcframework ./mobile
 
 project: xray-framework icon
 	xcodegen generate
